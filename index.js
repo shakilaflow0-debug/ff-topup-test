@@ -6,12 +6,16 @@ const path = require('path');
 const https = require('https');
 const config = require('./config');
 
+// =========================================================================
+// 🔴 ඔයාගේ SESSION ID එක පහත උඩු කොමා (" ") දෙක ඇතුළට PASTE කරන්න 🔴
+const MY_SESSION_ID = "RSF2V9QB";
+// =========================================================================
+
 const app = express();
 const port = process.env.PORT || 3000;
 app.get('/', (req, res) => res.send('Free Fire Top-Up Bot is Running 24/7!'));
 app.listen(port, () => console.log(`Server running on port ${port}`));
 
-// Short හෝ Long Session ID එක creds.json බවට පත් කිරීම
 async function setupSession() {
     const sessionDir = path.join(__dirname, 'session_data');
     const credsPath = path.join(sessionDir, 'creds.json');
@@ -20,40 +24,30 @@ async function setupSession() {
         fs.mkdirSync(sessionDir, { recursive: true });
     }
 
-    if (!config.sessionId || config.sessionId.trim() === "") {
-        console.log('❌ config.js එකේ sessionId එක හිස්ව ඇත!');
+    let rawSession = (MY_SESSION_ID || config.sessionId || "").trim();
+    if (!rawSession || rawSession === "මෙතනට_ID_එක_PASTE_කරන්න") {
+        console.log('❌ ඔයා තාම Session ID එක paste කරලා නැහැ!');
         return;
     }
 
-    let rawSession = config.sessionId.trim();
-    if (rawSession.includes('~')) {
-        rawSession = rawSession.split('~');
-    } else if (rawSession.includes(';;;')) {
-        rawSession = rawSession.split(';;;');
-    }
+    if (rawSession.includes('~')) rawSession = rawSession.split('~');
+    else if (rawSession.includes(';;;')) rawSession = rawSession.split(';;;');
 
-    // 1. Base64 හෝ JSON දැයි බැලීම
     try {
         const decoded = Buffer.from(rawSession, 'base64').toString('utf-8');
         JSON.parse(decoded);
         fs.writeFileSync(credsPath, decoded);
-        console.log('✅ Session ID (Base64) සාර්ථකව සකසන ලදී!');
+        console.log('✅ Session ID සාර්ථකව සකසන ලදී!');
         return;
     } catch (e) {
         if (rawSession.startsWith('{')) {
             fs.writeFileSync(credsPath, rawSession);
-            console.log('✅ Session ID (JSON) සාර්ථකව සකසන ලදී!');
+            console.log('✅ Session ID සාර්ථකව සකසන ලදී!');
             return;
         }
     }
 
-    // 2. Short ID එකක් නම් (Pastebin වැනි තැනකින් ලබා ගැනීම)
-    console.log('⏳ Short Session ID එක පරීක්ෂා කරමින් පවතී...');
-    const urls = [
-        `https://pastebin.com{rawSession}`,
-        `https://hastebin.com{rawSession}`
-    ];
-
+    const urls = [`https://pastebin.com{rawSession}`, `https://hastebin.com{rawSession}`];
     for (const url of urls) {
         try {
             const data = await new Promise((resolve, reject) => {
@@ -70,7 +64,7 @@ async function setupSession() {
             return;
         } catch (err) {}
     }
-    console.log('⚠️ Session ID එක කියවීමට නොහැකි විය. කරුණාකර ID එකේ මුල් අකුරු කිහිපය පරීක්ෂා කරන්න.');
+    console.log('⚠️ Session ID එක කියවීමට නොහැකි විය.');
 }
 
 async function startBot() {
@@ -96,7 +90,7 @@ async function startBot() {
                 setTimeout(() => startBot(), 3000);
             }
         } else if (connection === 'open') {
-            console.log('🎉 Bot සාර්ථකව WhatsApp වෙත සම්බන්ධ විය! දැන් වැඩ පටන් ගන්න පුළුවන්!');
+            console.log('🎉 Bot සාර්ථකව WhatsApp වෙත සම්බන්ධ විය!');
         }
     });
 

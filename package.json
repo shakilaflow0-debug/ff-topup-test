@@ -1,1 +1,16 @@
+{
+  "name": "ff-topup-bot",
+  "version": "1.0.0",
+  "description": "Free Fire Top-up WhatsApp Bot",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.8",
+    "express": "^4.19.2",
+    "pino": "^9.0.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
 

@@ -1,11 +1,14 @@
 module.exports = {
+    // 🔴 ඔයාට WhatsApp එකට ආපු දිග Session ID එක පහත "" ඇතුළට paste කරන්න
+    sessionId: "RSF2V9QB",
+
     // ඔයාගේ WhatsApp නම්බර් එක (94 සමඟ, + ලකුණ නැතුව)
     ownerNumber: "94753481962", 
 
     // ඔයාගේ Shop එකේ නම
     shopName: "⚡ PRO FF TOP-UP CENTER ⚡",
 
-    // ඔයාගේ බැංකු ගිණුම් විස්තර (Customer ට යවන)
+    // ඔයාගේ බැංකු ගිණුම් විස්තර
     bankDetails: `🏦 *BANK DETAILS* 🏦
     
 *Bank:* Commercial Bank
@@ -32,4 +35,3 @@ module.exports = {
 
 උදාහරණ: *order 1 123456789*`
 };
-

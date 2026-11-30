@@ -8,6 +8,8 @@ const port = process.env.PORT || 3000;
 app.get('/', (req, res) => res.send('Free Fire Top-Up Bot is Running 24/7!'));
 app.listen(port, () => console.log(`Server running on port ${port}`));
 
+let isPairing = false;
+
 async function startBot() {
     const { state, saveCreds } = await useMultiFileAuthState('session_data');
     const { version } = await fetchLatestBaileysVersion();
@@ -17,24 +19,28 @@ async function startBot() {
         logger: pino({ level: 'silent' }),
         auth: state,
         browser: Browsers.macOS('Desktop'),
-        syncFullHistory: false
+        syncFullHistory: false,
+        connectTimeoutMs: 60000 // තත්පර 60ක් දක්වා සම්බන්ධතාවය රඳවා තබා ගනී
     });
 
-    // 🔴 පහත නම්බර් එක වෙනුවට ඔයාගේ BOT ගේ WhatsApp නම්බර් එක දාන්න (94 සමඟ)
+    // 🔴 ඔයාගේ BOT ගේ WhatsApp නම්බර් එක මෙතනට දාන්න (94 සමඟ)
     const botPhoneNumber = "94753481962"; 
 
-    if (!sock.authState.creds.registered) {
+    if (!sock.authState.creds.registered && !isPairing) {
+        isPairing = true;
         setTimeout(async () => {
             try {
                 const cleanNumber = botPhoneNumber.replace(/[^0-9]/g, '');
                 const code = await sock.requestPairingCode(cleanNumber);
                 console.log('\n=========================================');
                 console.log('🔑 ඔයාගේ PAIRING CODE එක:', code);
+                console.log('⏳ ඉක්මනින් Phone එකේ මෙම Code එක ඇතුළත් කරන්න!');
                 console.log('=========================================\n');
             } catch (err) {
                 console.log('❌ Error:', err.message);
+                isPairing = false;
             }
-        }, 6000);
+        }, 5000);
     }
 
     sock.ev.on('creds.update', saveCreds);
@@ -42,11 +48,13 @@ async function startBot() {
     sock.ev.on('connection.update', (update) => {
         const { connection, lastDisconnect } = update;
         if (connection === 'close') {
+            isPairing = false;
             const reason = lastDisconnect?.error?.output?.statusCode;
             if (reason !== DisconnectReason.loggedOut) {
                 setTimeout(() => startBot(), 5000);
             }
         } else if (connection === 'open') {
+            isPairing = false;
             console.log('🎉 Bot සාර්ථකව WhatsApp වෙත සම්බන්ධ විය!');
         }
     });

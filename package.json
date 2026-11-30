@@ -1,6 +1,6 @@
 {
   "name": "ff-topup-bot",
-  "version": "1.0.0",
+  "version": "^6.7.22",
   "description": "Free Fire Top-up WhatsApp Bot",
   "main": "index.js",
   "scripts": {

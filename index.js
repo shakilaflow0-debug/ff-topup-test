@@ -1,74 +1,14 @@
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, Browsers } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
-const https = require('https');
 const config = require('./config');
-
-// =========================================================================
-// 🔴 ඔයාගේ SESSION ID එක පහත උඩු කොමා ("RSF2V9QB") දෙක ඇතුළට PASTE කරන්න 🔴
-const MY_SESSION_ID = "RSF2V9QB";
-// =========================================================================
 
 const app = express();
 const port = process.env.PORT || 3000;
 app.get('/', (req, res) => res.send('Free Fire Top-Up Bot is Running 24/7!'));
 app.listen(port, () => console.log(`Server running on port ${port}`));
 
-async function setupSession() {
-    const sessionDir = path.join(__dirname, 'session_data');
-    const credsPath = path.join(sessionDir, 'creds.json');
-
-    if (!fs.existsSync(sessionDir)) {
-        fs.mkdirSync(sessionDir, { recursive: true });
-    }
-
-    let rawSession = (MY_SESSION_ID || config.sessionId || "").trim();
-    if (!rawSession || rawSession === "මෙතනට_ID_එක_PASTE_කරන්න") {
-        console.log('❌ ඔයා තාම Session ID එක paste කරලා නැහැ!');
-        return;
-    }
-
-    if (rawSession.includes('~')) rawSession = rawSession.split('~');
-    else if (rawSession.includes(';;;')) rawSession = rawSession.split(';;;');
-
-    try {
-        const decoded = Buffer.from(rawSession, 'base64').toString('utf-8');
-        JSON.parse(decoded);
-        fs.writeFileSync(credsPath, decoded);
-        console.log('✅ Session ID සාර්ථකව සකසන ලදී!');
-        return;
-    } catch (e) {
-        if (rawSession.startsWith('{')) {
-            fs.writeFileSync(credsPath, rawSession);
-            console.log('✅ Session ID සාර්ථකව සකසන ලදී!');
-            return;
-        }
-    }
-
-    const urls = [`https://pastebin.com{rawSession}`, `https://hastebin.com{rawSession}`];
-    for (const url of urls) {
-        try {
-            const data = await new Promise((resolve, reject) => {
-                https.get(url, (res) => {
-                    if (res.statusCode !== 200) return reject();
-                    let body = '';
-                    res.on('data', chunk => body += chunk);
-                    res.on('end', () => resolve(body));
-                }).on('error', reject);
-            });
-            JSON.parse(data);
-            fs.writeFileSync(credsPath, data);
-            console.log('✅ Short Session ID එක සාර්ථකව බාගත කර සකසන ලදී!');
-            return;
-        } catch (err) {}
-    }
-    console.log('⚠️ Session ID එක කියවීමට නොහැකි විය.');
-}
-
 async function startBot() {
-    await setupSession();
     const { state, saveCreds } = await useMultiFileAuthState('session_data');
     const { version } = await fetchLatestBaileysVersion();
 
@@ -76,8 +16,26 @@ async function startBot() {
         version,
         logger: pino({ level: 'silent' }),
         auth: state,
-        browser: ['Ubuntu', 'Chrome', '20.0.04']
+        browser: Browsers.macOS('Desktop'),
+        syncFullHistory: false
     });
+
+    // 🔴 පහත නම්බර් එක වෙනුවට ඔයාගේ BOT ගේ WhatsApp නම්බර් එක දාන්න (94 සමඟ)
+    const botPhoneNumber = "94753481962"; 
+
+    if (!sock.authState.creds.registered) {
+        setTimeout(async () => {
+            try {
+                const cleanNumber = botPhoneNumber.replace(/[^0-9]/g, '');
+                const code = await sock.requestPairingCode(cleanNumber);
+                console.log('\n=========================================');
+                console.log('🔑 ඔයාගේ PAIRING CODE එක:', code);
+                console.log('=========================================\n');
+            } catch (err) {
+                console.log('❌ Error:', err.message);
+            }
+        }, 6000);
+    }
 
     sock.ev.on('creds.update', saveCreds);
 
@@ -85,9 +43,8 @@ async function startBot() {
         const { connection, lastDisconnect } = update;
         if (connection === 'close') {
             const reason = lastDisconnect?.error?.output?.statusCode;
-            console.log('❌ Connection Closed. Reason:', reason);
             if (reason !== DisconnectReason.loggedOut) {
-                setTimeout(() => startBot(), 3000);
+                setTimeout(() => startBot(), 5000);
             }
         } else if (connection === 'open') {
             console.log('🎉 Bot සාර්ථකව WhatsApp වෙත සම්බන්ධ විය!');
